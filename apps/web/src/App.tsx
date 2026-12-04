@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSystemStatus, type PiPackage, type SystemStatus } from "./api/status";
+import AgentPoc from "./pages/AgentPoc";
 
 const labels = { ok: "正常", error: "异常", unknown: "未确认", checking: "连接中" };
 type State = keyof typeof labels;
@@ -25,6 +26,7 @@ function describePi(pkg?: PiPackage) {
 }
 
 export default function App() {
+  const [showPoc, setShowPoc] = useState(location.hash === "#poc");
   const [status, setStatus] = useState<SystemStatus>();
   const [checking, setChecking] = useState(true);
   const [checkedAt, setCheckedAt] = useState<Date>();
@@ -52,6 +54,11 @@ export default function App() {
     void refresh();
     return () => active.current?.abort();
   }, [refresh]);
+  useEffect(() => {
+    const select = () => { setShowPoc(location.hash === "#poc"); void refresh(); };
+    window.addEventListener("hashchange", select);
+    return () => window.removeEventListener("hashchange", select);
+  }, [refresh]);
 
   const probe = (state: State): State => checking ? "checking" : state;
   const pi = status?.pi;
@@ -62,10 +69,13 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="identity"><span className="mark" aria-hidden="true">F</span><strong>FinScope 经纬智鉴</strong></div>
-          <span className="phase">STEP 01</span>
+          <nav className="topnav" aria-label="页面">
+            <a href="#status" aria-current={!showPoc ? "page" : undefined}>服务状态</a>
+            <a href="#poc" aria-current={showPoc ? "page" : undefined}>Agent PoC</a>
+          </nav>
         </div>
       </header>
-      <main>
+      <main hidden={showPoc}>
         <p className="subtitle">全球市场敞口与金融风险分析智能体</p>
         <section className="panel" aria-label="服务状态">
           <div className="toolbar">
@@ -86,8 +96,9 @@ export default function App() {
             </tbody>
           </table>
         </section>
-        <p className="note">模型与 Agent PoC 待验证</p>
+        <p className="note">STEP 01 · 工程健康检查</p>
       </main>
+      <main hidden={!showPoc}><AgentPoc agent={labels[probe(status ? "ok" : "error")]} finance={labels[probe(finance?.fastapi ?? "unknown")]} /></main>
     </>
   );
 }

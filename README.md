@@ -1,18 +1,22 @@
 # FinScope Agent · 经纬智鉴
 
-面向金融机构与出口信用保险机构的全球市场敞口与金融风险分析智能体。Demo 目标日期为 2026 年 12 月 15 日前。当前为 **STEP 01 工程骨架**，页面展示本地服务、Pi 导入与 SQLite 查询状态。
+面向金融机构与出口信用保险机构的全球市场敞口与金融风险分析智能体。Demo 目标日期为 2026 年 12 月 15 日前。当前为 **STEP 02 Pi Agent 最小技术闭环**，提供独立的服务状态页和 Agent PoC 标签页。PoC 的企业、金额和证据均为虚构测试数据。
 
 ## 架构
 
 ```mermaid
 flowchart LR
     Web["React · Vite · TypeScript"] -->|同源 /api 代理| Node["Node.js HTTP · TypeScript"]
-    Node --> Pi["Pi core / ai 1.3.0 · 导入检查"]
-    Node -->|HTTP /health| Python["FastAPI · Uvicorn · Pydantic"]
-    Python -->|SELECT 1| DB[("SQLite")]
+    Node -->|SSE| Web
+    Node --> Pi["Pi core / ai 1.3.0"]
+    Pi <-->|Chat Completions| MiMo["MiMo"]
+    Pi -->|固定 HTTP Tool| Python["FastAPI · Uvicorn · Pydantic"]
+    Python -->|只读查询| Mock[("Mock SQLite")]
+    Node -->|HTTP /health| Python
+    Python -->|SELECT 1| DB[("空的正式库")]
 ```
 
-React 使用原生 CSS。Node 使用内置 HTTP、fetch 和 TypeScript 类型剥离，承载 Pi 依赖入口。Python 负责 SQLite 连接与健康检查。阶段状态只表明依赖可加载，模型与 Agent PoC 分别待验。
+React 使用原生 CSS。Node 使用内置 HTTP、fetch 和 TypeScript 类型剥离，承载 Pi 原生模型与工具循环。Python 负责 SQLite 连接、确定性排名和证据占位数据。状态页继续展示 STEP 01 的健康检查。
 
 ## Windows 本地运行
 
@@ -21,6 +25,7 @@ React 使用原生 CSS。Node 使用内置 HTTP、fetch 和 TypeScript 类型剥
 ```powershell
 Set-Location -LiteralPath 'D:\桌面\my_proj\finscope-agent'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+& .\services\financial-data\.venv\Scripts\python.exe .\scripts\init-poc-data.py
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-health.ps1
 ```
@@ -50,6 +55,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop-dev.ps1
 | 用途 | 地址 |
 | --- | --- |
 | React 状态页 | [127.0.0.1:5173](http://127.0.0.1:5173/) |
+| Agent PoC 工作台 | [127.0.0.1:5173/#poc](http://127.0.0.1:5173/#poc) |
 | Node / Pi 健康 | [127.0.0.1:3001/api/health](http://127.0.0.1:3001/api/health) |
 | Node 汇总状态 | [127.0.0.1:3001/api/system/status](http://127.0.0.1:3001/api/system/status) |
 | Vite 同源状态代理 | [127.0.0.1:5173/api/system/status](http://127.0.0.1:5173/api/system/status) |
@@ -69,7 +75,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop-dev.ps1
 | `FINANCE_API_BASE_URL` | Node 到 FastAPI 的回环 HTTP 来源。若调整 FastAPI 端口，同步更新模板中显式写入的地址 |
 | `FINANCE_API_TIMEOUT_MS` | 下游请求超时，默认 5000 毫秒，允许 1–60000 |
 | `SQLITE_DB_PATH` | SQLite 文件路径。相对路径以项目根目录为基准 |
-| `LLM_PROVIDER` / `LLM_MODEL` / `LLM_API_KEY` | 预留为服务端配置，STEP 01 可留空 |
+| `LLM_PROVIDER` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` | STEP 02.1 的服务端模型配置。STEP 01 健康链路可在这些变量为空时运行 |
+| `MAX_MODEL_CALLS` / `MAX_TOOL_CALLS` | 单次执行的调用预算，默认 8 次模型、6 次工具 |
+| `RUN_TIMEOUT_SECONDS` / `MAX_ACTIVE_RUNS` | 总限时与全局活动任务数，默认 90 秒和 1 个 |
+| `POC_DB_PATH` | 可选的独立 Mock 库路径。默认 `data/mock/poc.db` |
+
+### STEP 02.1 MiMo 连通性
+
+按量付费接口使用 `LLM_PROVIDER=xiaomi-mimo`、`LLM_BASE_URL=https://api.xiaomimimo.com/v1` 和 `LLM_MODEL=mimo-v2.6-pro`。将密钥填入本地根目录 `.env` 的 `LLM_API_KEY`。
+
+```powershell
+npm.cmd --prefix apps/agent-server run model:check
+```
+
+单模型探针只发送一条短文本。完整链路可打开 Agent PoC 标签页，点击「排名及详情」和「发送」。每次执行会使用当前配置的 MiMo 额度。会话保存在服务内存，重启后清空。
 
 ## 测试
 
@@ -101,3 +120,4 @@ Pop-Location
 - [目标架构](docs/phase-0/03_finscope_target_architecture.md)
 - [迁移与 PoC](docs/phase-0/04_migration_and_poc_plan.md)
 - [STEP 01 开发报告](docs/development/STEP_01_scaffold_report.md)
+- [STEP 02 开发报告](docs/development/STEP_02_poc_report.md)
