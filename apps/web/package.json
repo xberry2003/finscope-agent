@@ -3,13 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc",
     "build": "tsc && vite build"
   },
   "dependencies": {
+    "cobe": "0.6.4",
+    "globe.gl": "2.46.2",
+    "maplibre-gl": "6.21.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

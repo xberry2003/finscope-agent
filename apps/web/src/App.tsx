@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getSystemStatus, type PiPackage, type SystemStatus } from "./api/status";
 import AgentPoc from "./pages/AgentPoc";
+import CompaniesPage from "./companies/CompaniesPage";
+import { readCompanyRoute } from "./companies/route";
 
 const labels = { ok: "正常", error: "异常", unknown: "未确认", checking: "连接中" };
 type State = keyof typeof labels;
@@ -25,8 +27,62 @@ function describePi(pkg?: PiPackage) {
   return pkg ? `${pkg.version ?? "版本未知"} · ${pkg.loaded ? "已加载" : "加载失败"}` : "待确认";
 }
 
+type Theme = "light" | "dark";
+const themeKey = "finscope.theme";
+
+function initialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(themeKey);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch { /* Storage may be unavailable. */ }
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 export default function App() {
-  const [showPoc, setShowPoc] = useState(location.hash === "#poc");
+  const [hash, setHash] = useState(location.hash);
+  const [theme, setTheme] = useState(initialTheme);
+  useLayoutEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    try { localStorage.setItem(themeKey, next); } catch { /* The current tab still applies the choice. */ }
+  }
+  const showPoc = hash === "#poc";
+  const diagnostic = showPoc || hash === "#status";
+  const home = !diagnostic && readCompanyRoute(hash).kind === "search";
+  const path = hash.split("?")[0];
+  const monitor = path.startsWith("#/companies/") && path !== "#/companies/";
+  useEffect(() => {
+    const sync = () => setHash(location.hash);
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  const nextTheme = theme === "light" ? "切换到深色模式" : "切换到浅色模式";
+  const themeControl = <button type="button" className={`theme-toggle${home ? " theme-toggle-home" : ""}`}
+    aria-label={nextTheme} title={nextTheme} onClick={toggleTheme}>
+    <span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span>
+  </button>;
+
+  return <>
+    {home && themeControl}
+    {!home && <header className={`topbar${diagnostic ? "" : " fs-topbar"}${monitor ? " fs-monitor-topbar" : ""}`}>
+      <div className="topbar-inner">
+        <a className="identity fs-brand" href="#/companies"><span className="mark" aria-hidden="true">F</span><strong>FinScope</strong></a>
+        <nav className="topnav" aria-label="页面">
+          <a href="#/companies" aria-current={!diagnostic ? "page" : undefined}>企业工作台</a>
+          <a href="#status" aria-current={hash === "#status" ? "page" : undefined}>服务状态</a>
+          <a href="#poc" aria-current={showPoc ? "page" : undefined}>Agent PoC</a>
+          {themeControl}
+        </nav>
+      </div>
+    </header>}
+    {diagnostic ? <Diagnostics showPoc={showPoc} /> : <CompaniesPage hash={hash} />}
+  </>;
+}
+
+function Diagnostics({ showPoc }: { showPoc: boolean }) {
   const [status, setStatus] = useState<SystemStatus>();
   const [checking, setChecking] = useState(true);
   const [checkedAt, setCheckedAt] = useState<Date>();
@@ -53,12 +109,7 @@ export default function App() {
   useEffect(() => {
     void refresh();
     return () => active.current?.abort();
-  }, [refresh]);
-  useEffect(() => {
-    const select = () => { setShowPoc(location.hash === "#poc"); void refresh(); };
-    window.addEventListener("hashchange", select);
-    return () => window.removeEventListener("hashchange", select);
-  }, [refresh]);
+  }, [refresh, showPoc]);
 
   const probe = (state: State): State => checking ? "checking" : state;
   const pi = status?.pi;
@@ -66,15 +117,6 @@ export default function App() {
 
   return (
     <>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="identity"><span className="mark" aria-hidden="true">F</span><strong>FinScope 经纬智鉴</strong></div>
-          <nav className="topnav" aria-label="页面">
-            <a href="#status" aria-current={!showPoc ? "page" : undefined}>服务状态</a>
-            <a href="#poc" aria-current={showPoc ? "page" : undefined}>Agent PoC</a>
-          </nav>
-        </div>
-      </header>
       <main hidden={showPoc}>
         <p className="subtitle">全球市场敞口与金融风险分析智能体</p>
         <section className="panel" aria-label="服务状态">
