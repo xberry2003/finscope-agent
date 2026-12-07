@@ -26,11 +26,13 @@ export class Run {
   readonly prompt: string;
   readonly sessionId: string;
   readonly requestId: string;
+  readonly contextKey?: string;
 
-  constructor(prompt: string, sessionId: string, requestId: string) {
+  constructor(prompt: string, sessionId: string, requestId: string, contextKey?: string) {
     this.prompt = prompt;
     this.sessionId = sessionId;
     this.requestId = requestId;
+    this.contextKey = contextKey;
     this.emit("accepted", { status: "running" });
   }
 
@@ -95,7 +97,7 @@ export class Sessions {
     }
   }
 
-  add(session: Session, prompt: string, requestId: string) {
+  add(session: Session, prompt: string, requestId: string, contextKey?: string) {
     if (session.runs.size >= 12) {
       const oldest = session.runs.entries().next().value;
       if (oldest) {
@@ -103,7 +105,7 @@ export class Sessions {
         this.runs.delete(oldest[1]);
       }
     }
-    const run = new Run(prompt, session.id, requestId);
+    const run = new Run(prompt, session.id, requestId, contextKey);
     session.active = run.id;
     session.runs.set(requestId, run.id);
     this.runs.set(run.id, run);

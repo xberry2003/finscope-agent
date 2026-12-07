@@ -1,6 +1,6 @@
 # FinScope Agent · 经纬智鉴
 
-面向金融机构与出口信用保险机构的全球市场敞口与金融风险分析智能体。Demo 目标日期为 2026 年 12 月 15 日前。当前为 **STEP 02 Pi Agent 最小技术闭环**，提供独立的服务状态页和 Agent PoC 标签页。PoC 的企业、金额和证据均为虚构测试数据。
+面向金融机构与出口信用保险机构的全球市场敞口与金融风险分析智能体。Demo 目标日期为 2026 年 12 月 15 日前。当前提供企业地图工作台和内嵌的 Agent 流式对话。企业、金额和证据均为演示数据。
 
 ## 架构
 
@@ -16,7 +16,7 @@ flowchart LR
     Python -->|SELECT 1| DB[("空的正式库")]
 ```
 
-React 使用原生 CSS。Node 使用内置 HTTP、fetch 和 TypeScript 类型剥离，承载 Pi 原生模型与工具循环。Python 负责 SQLite 连接、确定性排名和证据占位数据。状态页继续展示 STEP 01 的健康检查。
+React 使用原生 CSS。Node 使用内置 HTTP、fetch 和 TypeScript 类型剥离，承载 Pi 原生模型与工具循环。Python 负责 SQLite 连接、确定性排名和证据占位数据。服务健康可通过汇总接口和检查脚本确认。
 
 ## Windows 本地运行
 
@@ -54,8 +54,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop-dev.ps1
 
 | 用途 | 地址 |
 | --- | --- |
-| React 状态页 | [127.0.0.1:5173](http://127.0.0.1:5173/) |
-| Agent PoC 工作台 | [127.0.0.1:5173/#poc](http://127.0.0.1:5173/#poc) |
+| 企业选择页 | [127.0.0.1:5173/#/companies](http://127.0.0.1:5173/#/companies) |
+| 企业工作台与 Agent 对话 | [澄海精工 2024 财年](http://127.0.0.1:5173/#/companies/chenghai?year=2024&view=2d) |
 | Node / Pi 健康 | [127.0.0.1:3001/api/health](http://127.0.0.1:3001/api/health) |
 | Node 汇总状态 | [127.0.0.1:3001/api/system/status](http://127.0.0.1:3001/api/system/status) |
 | Vite 同源状态代理 | [127.0.0.1:5173/api/system/status](http://127.0.0.1:5173/api/system/status) |
@@ -88,7 +88,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop-dev.ps1
 npm.cmd --prefix apps/agent-server run model:check
 ```
 
-单模型探针只发送一条短文本。完整链路可打开 Agent PoC 标签页，点击「排名及详情」和「发送」。每次执行会使用当前配置的 MiMo 额度。会话保存在服务内存，重启后清空。
+单模型探针只发送一条短文本。验证完整链路时，可在企业工作台点击「问 Agent」，询问 SQLite 测试库的德国市场排名与来源页码。每次执行会使用当前配置的 MiMo 额度。会话保存在服务内存，重启后清空。
 
 ## 测试
 
@@ -104,7 +104,7 @@ Push-Location .\services\financial-data
 Pop-Location
 ```
 
-浏览器打开状态页，确认 Node、Pi、FastAPI、SQLite 正常。执行 `stop-dev.ps1 -Service finance` 并点击「重新检查」，应看到 Node 和 Pi 仍正常、FastAPI 异常、SQLite 未确认。执行 `start-dev.ps1 -Service finance` 再检查，四项恢复正常。
+运行 `scripts/check-health.ps1` 可检查 Node、Pi、FastAPI 和 SQLite。独立排查下游时，通过 `/api/system/status` 查看 Node 和金融服务的汇总结果。
 
 ## 常见问题
 

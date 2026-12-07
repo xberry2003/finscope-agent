@@ -102,7 +102,7 @@
 }
 .fs-home-intro {
   text-align: center;
-  margin: 0 auto 24px;
+  margin: 0 auto calc(24px + clamp(8px, 5vh, 48px));
   animation: fs-home-reveal 620ms ease both;
 }
 .fs-home-intro p { margin: 0; }
@@ -200,7 +200,7 @@
 @media (max-width: 600px) {
   .fs-home-stage { padding-inline: 14px; }
   .fs-home-earth { top: 139px; width: min(486px, 112%); }
-  .fs-home-intro { margin-bottom: 16px; }
+  .fs-home-intro { margin-bottom: 24px; }
   .fs-home-intro p + p { font-size: 13px; }
   .fs-home .fs-primary { padding-inline: 8px; font-size: 13px; }
 }

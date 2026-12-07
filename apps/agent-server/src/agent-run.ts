@@ -74,7 +74,7 @@ export async function executeRun(
       const publicResult = result.details?.data_mode === "mock" ? result.details : undefined;
       run.emit("tool_finished", {
         toolCallId, durationMs, result: publicResult,
-        status: isError ? "error" : publicResult?.status ?? "ok",
+        status: isError ? "error" : result.details?.status === "no_data" ? "no_data" : "ok",
         code: isError ? publicResult?.code ?? "TOOL_REJECTED" : undefined,
       });
     }

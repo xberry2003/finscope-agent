@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img">
+  <title>FinScope Agent 悬浮球</title>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="1" x2=".9" y2="0">
+      <stop stop-color="#AFC9F5"/><stop offset=".54" stop-color="#E1F0FD"/><stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <linearGradient id="nodeBright" x2="1" y2="1">
+      <stop stop-color="#EDFCFF"/><stop offset=".55" stop-color="#71DDFF"/><stop offset="1" stop-color="#397EFF"/>
+    </linearGradient>
+    <radialGradient id="signalGlow">
+      <stop stop-color="#86E8FF" stop-opacity=".82"/><stop offset=".42" stop-color="#58C9FF" stop-opacity=".43"/><stop offset="1" stop-color="#449DFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shell" cx=".7" cy=".18" r=".94">
+      <stop stop-color="#204875"/><stop offset=".55" stop-color="#101F39"/><stop offset="1" stop-color="#060C19"/>
+    </radialGradient>
+    <linearGradient id="rim" x1=".95" y1="0" x2="0" y2="1">
+      <stop stop-color="#6BBEFF"/><stop offset=".29" stop-color="#335F9F"/><stop offset=".65" stop-color="#172B49"/><stop offset="1" stop-color="#2C5493"/>
+    </linearGradient>
+    <radialGradient id="edgeLight" cx=".7" cy=".12" r=".56">
+      <stop stop-color="#64B8FF" stop-opacity=".24"/><stop offset="1" stop-color="#3F99F0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="117" fill="url(#shell)" stroke="url(#rim)" stroke-width="4"/>
+  <circle cx="128" cy="128" r="114" fill="url(#edgeLight)"/>
+  <g transform="translate(26.88 26.88) scale(.79)">
+    <g fill="none" stroke="url(#silver)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M148 42A87 87 0 1 0 213 106" stroke-width="22"/>
+    <path d="M128 44C75 89 75 169 128 212M48 146Q128 119 207 146" stroke-width="17"/>
+  </g>
+  <circle cx="194" cy="62" r="35" fill="url(#signalGlow)"/>
+  <circle cx="194" cy="62" r="17" fill="url(#nodeBright)"/>
+  </g>
+</svg>

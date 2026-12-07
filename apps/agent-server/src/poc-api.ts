@@ -6,6 +6,7 @@ import { Sessions, type Run, type RunEvent } from "./sessions.ts";
 import { createMimoAdapter, type ModelAdapter } from "./model.ts";
 import { getModelConfig } from "./config.ts";
 import { createPocTools, publicToolArgs } from "./tools/poc-tools.ts";
+import { createWorkbenchTool, resolveWorkbenchContext, workbenchPrompt } from "./tools/workbench.ts";
 
 const prompt = `你是 FinScope Agent 的技术验证助手。所有企业、金额、比例及证据均为虚构测试数据。
 根据用户任务自主选择工具。需要排名和详情时，查询排名后根据实际排名的企业 ID 查询详情。
@@ -73,7 +74,9 @@ async function readSubmission(request: IncomingMessage) {
     const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (typeof value?.prompt === "string" && value.prompt.trim() && value.prompt.length <= 2000 &&
         typeof value.requestId === "string" && uuid.test(value.requestId)) {
-      return { prompt: value.prompt.trim(), requestId: value.requestId };
+      const context = resolveWorkbenchContext(value.context);
+      if (value.context !== undefined && !context) return;
+      return { prompt: value.prompt.trim(), requestId: value.requestId, context };
     }
   } catch {
     return;
@@ -127,7 +130,8 @@ export function createPocApi(settings: Settings, options: PocOptions = {}) {
       if (!session) return send(404, { code: "SESSION_NOT_FOUND" });
       const priorId = session.runs.get(submission.requestId);
       const prior = priorId && sessions.runs.get(priorId);
-      if (prior) return prior.prompt === submission.prompt ? send(202, { runId: prior.id }) : send(409, { code: "REQUEST_CONFLICT" });
+      if (prior) return prior.prompt === submission.prompt && prior.contextKey === submission.context?.key
+        ? send(202, { runId: prior.id }) : send(409, { code: "REQUEST_CONFLICT" });
       if (session.active || active >= activeLimit) return send(409, { code: "RUN_BUSY" });
 
       let adapter: ModelAdapter;
@@ -142,10 +146,13 @@ export function createPocApi(settings: Settings, options: PocOptions = {}) {
       } catch {
         return send(503, { code: "MODEL_NOT_CONFIGURED" });
       }
-      const run = sessions.add(session, submission.prompt, submission.requestId);
+      const { context } = submission;
+      const run = sessions.add(session, submission.prompt, submission.requestId, context?.key);
+      const runTools = context ? [...tools, createWorkbenchTool(context)] : tools;
+      const runPrompt = context ? workbenchPrompt(context) : prompt;
       active++;
       setImmediate(() => {
-        void executeRun(run, session, adapter, tools, prompt, budgets, publicToolArgs,
+        void executeRun(run, session, adapter, runTools, runPrompt, budgets, publicToolArgs,
           text => key ? text.replaceAll(key, "[redacted]") : text).catch(() => {
           session.active = undefined;
           run.finish("failed", { modelCalls: 0, toolCalls: 0, firstStreamMs: null, durationMs: Math.round(performance.now() - run.started), usage: null }, "AGENT_FAILED");

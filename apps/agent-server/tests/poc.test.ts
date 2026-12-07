@@ -103,6 +103,42 @@ async function snapshot(request: Client, id: string) {
 const useRank = (args: Record<string, unknown> = rank, id = "call_rank") =>
   fauxAssistantMessage(fauxToolCall("query_test_companies", args as typeof rank, { id }), { stopReason: "toolUse" });
 
+test("workbench SSE uses server-resolved panel facts and binds context to idempotency", async t => {
+  const finance = await fixture(t);
+  const request = client(await server(t, finance.origin, { adapter: faux([
+    fauxAssistantMessage(fauxToolCall("get_workbench_panel", {}, { id: "panel" }), { stopReason: "toolUse" }),
+    context => {
+      const result = context.messages.at(-1);
+      assert.ok(result?.role === "toolResult" && result.content[0].type === "text");
+      const panel = JSON.parse(result.content[0].text);
+      assert.equal(panel.company, "澄海精工");
+      assert.equal(panel.fiscalYear, 2024);
+      assert.equal(panel.selectedRegion, "DE");
+      assert.equal(panel.subtotal, 900);
+      assert.deepEqual(panel.markets.find((market: { id: string }) => market.id === "DE"), {
+        id: "DE", name: "德国", disclosure: "已披露", revenue: 156, dependence: "7.8%",
+        source: { report: "虚构年报 2024", page: 38 },
+      });
+      assert.equal(panel.markets.find((market: { id: string }) => market.id === "ZA").revenue, null);
+      assert.equal(panel.markets.find((market: { id: string }) => market.id === "AU").revenue, 0);
+      return fauxAssistantMessage("德国市场收入 **156 人民币百万元**");
+    },
+  ]) }));
+  const id = await session(request);
+  const path = `/api/sessions/${id}/runs`;
+  const body = { prompt: "当前市场收入", requestId: randomUUID(), context: { companyId: "chenghai", year: 2024, region: "DE" } };
+  assert.equal((await request(path, "POST", { ...body, context: { ...body.context, year: 2000 } })).status, 400);
+  const accepted = await request(path, "POST", body);
+  assert.equal(accepted.status, 202);
+  const { runId } = await accepted.json();
+  const streamed = await events(request, runId);
+  assert.equal(streamed.at(-1).data.status, "completed");
+  assert.equal(streamed.find(event => event.type === "tool_started").data.toolName, "get_workbench_panel");
+  assert.ok(streamed.some(event => event.type === "text_delta"));
+  assert.equal((await request(path, "POST", { ...body, context: { ...body.context, region: "US" } })).status, 409);
+  assert.deepEqual(finance.seen, []);
+});
+
 test("Pi faux selects details from rank result and preserves Tool Result IDs and replay", async t => {
   const finance = await fixture(t);
   const request = client(await server(t, finance.origin, { adapter: faux([

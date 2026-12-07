@@ -18,7 +18,9 @@ export function companyHash({ companyId, year, view, region }: CompanyLocation) 
 
 export function readCompanyRoute(hash: string) {
   const [path, search] = hash.split("?");
-  if (!hash || path === companiesHash || path === `${companiesHash}/`) return { kind: "search" } as const;
+  if (!hash || path === companiesHash || path === `${companiesHash}/` || path === "#status" || path === "#poc") {
+    return { kind: "search" } as const;
+  }
   const company = companyDirectory.get(path.slice(companiesHash.length + 1));
   if (!company) return { kind: "missing" } as const;
   const query = new URLSearchParams(search);

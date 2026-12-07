@@ -5,6 +5,7 @@ import MapViewport from "./MapViewport";
 import { companiesHash, companyHash, type CompanyLocation, type MapView } from "./route";
 import { getDemoSignals, marketLayers, type MarketLayer } from "./marketLayers";
 import { DisclosureFeed, MonitorInsights } from "./MonitorPanels";
+import WorkbenchChat from "./WorkbenchChat";
 import "./monitor.css";
 
 class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -139,48 +140,6 @@ function DataPanel({ company, year, region, data, onSelect }: {
   </aside>;
 }
 
-function AgentDrawer({ company, year, region, onClose }: {
-  company: Company; year: number; region?: RegionId; onClose: () => void;
-}) {
-  const close = useRef<HTMLButtonElement>(null);
-  const [overlay, setOverlay] = useState(() => window.matchMedia("(max-width: 980px)").matches);
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 980px)");
-    const sync = () => setOverlay(media.matches);
-    media.addEventListener("change", sync);
-    sync();
-    return () => media.removeEventListener("change", sync);
-  }, []);
-  useEffect(() => {
-    close.current?.focus();
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "Tab" && window.matchMedia("(max-width: 980px)").matches) {
-        event.preventDefault();
-        close.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [onClose]);
-
-  return <>
-    <div className="fs-drawer-scrim" aria-hidden="true" onClick={onClose} />
-    <aside id="fs-agent-drawer" className="fs-panel fs-agent" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-labelledby="fs-agent-title">
-      <div className="fs-panel-head">
-        <h2 id="fs-agent-title">问 Agent</h2>
-        <button ref={close} type="button" className="fs-quiet" aria-label="关闭 Agent" onClick={onClose}>×</button>
-      </div>
-      <p className="fs-agent-context">{company.name} · {regions.find(item => item.id === region)?.name ?? "企业总览"} · {year} 财年</p>
-      <p className="fs-agent-message">对话功能待接入</p>
-      <div className="fs-agent-compose">
-        <input type="text" disabled aria-label="Agent 输入暂不可用" placeholder="输入暂不可用" />
-        <button type="button" disabled>发送</button>
-      </div>
-    </aside>
-  </>;
-}
-
 const utcTime = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "medium", timeStyle: "medium", timeZone: "UTC", hour12: false,
 });
@@ -221,10 +180,9 @@ export default function Workbench({ company, state }: { company: Company; state:
   const [preview, setPreview] = useState<{ hash: string; year: number }>();
   const [failed, setFailed] = useState(false);
   const [visibleView, setVisibleView] = useState<MapView>();
-  const [drawer, setDrawer] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const [layers, setLayers] = useState<ReadonlySet<MarketLayer>>(() => new Set(marketLayers.map(layer => layer.id)));
-  const agentButton = useRef<HTMLButtonElement>(null);
   const shareInput = useRef<HTMLInputElement>(null);
   const [share, setShare] = useState<{ hash: string; copied: boolean }>();
   const hash = companyHash(state);
@@ -239,11 +197,6 @@ export default function Workbench({ company, state }: { company: Company; state:
     location.hash = companyHash({ companyId, year: committedYear, view, region });
   }, [companyId, committedYear, view]);
   const globeFailure = useCallback(() => setFailed(true), []);
-  const closeDrawer = useCallback(() => {
-    setDrawer(false);
-    requestAnimationFrame(() => agentButton.current?.focus());
-  }, []);
-
   useEffect(() => { setPreview(undefined); }, [hash]);
   useEffect(() => { if (share?.hash === hash && !share.copied) shareInput.current?.select(); }, [share, hash]);
 
@@ -325,15 +278,12 @@ export default function Workbench({ company, state }: { company: Company; state:
         <DisclosureFeed markets={data.markets} year={year} region={state.region} onSelect={setRegion} />
       </div>
       {!focused && <MonitorInsights markets={data.markets} year={year} region={state.region} total={data.fiscal.total}
-        onSelect={setRegion} onAsk={() => setDrawer(true)} />}
+        onSelect={setRegion} onAsk={() => setChatOpen(true)} />}
     </div>
-    {drawer && <AgentDrawer company={company} year={year} region={state.region} onClose={closeDrawer} />}
     <footer className="fs-monitor-footer"><span className="fs-demo">演示数据</span><span>{company.name} · {year} 财年</span>
       <a href={companiesHash}>切换企业</a>
     </footer>
-    <button ref={agentButton} type="button" className="fs-agent-trigger" aria-expanded={drawer}
-      aria-controls={drawer ? "fs-agent-drawer" : undefined} onClick={() => setDrawer(true)}>
-      <span aria-hidden="true">✦</span> 问 Agent
-    </button>
+    <WorkbenchChat company={company} year={year} region={state.region}
+      open={chatOpen} onOpenChange={setChatOpen} />
   </main>;
 }
